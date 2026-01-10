@@ -25,6 +25,7 @@ class YaSchedule:
             params=method_params,
         ).json()
 
+
     def __get_city_coordinates(self, city_name: str) -> tuple[str, str]:
         request_url = "http://api.openweathermap.org/geo/1.0/direct"
 
@@ -53,6 +54,21 @@ class YaSchedule:
             method="nearest_settlement",
             params=params,
         )
+
+    @catch_exception("Получение станций в городе")
+    def _get_stations_info(self, city_from: str, dist: str) -> Optional[dict]:
+        from_lat, from_lng = self.__get_city_coordinates(city_from)
+
+        params = {
+            "lat": from_lat,
+            "lng": from_lng,
+            "distance": dist,
+        }
+        return self._make_api_request(
+            method="nearest_stations",
+            params=params,
+        )
+
 
     @catch_exception("Получение расписания")
     def get_schedule(

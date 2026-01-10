@@ -12,6 +12,7 @@ class Application:
     @staticmethod
     def show_menu() -> None:
         print("1. Посмотреть расписание")
+        print("2. посмотреть станции в городе")
         print("3. Выход")
 
     @catch_exception("Ввод информации о рейсах с пересадками")
@@ -27,6 +28,18 @@ class Application:
         if not city:
             raise ValueError(f"Необходимо ввести город {city_type}")
         return city
+
+    @catch_exception("Ввод инофрмации о расстоянии станций от города ")
+    def __input_dist(self) -> Optional[str]:
+        dist = input(f"Введите радиус поиска станций : ")
+        if not dist:
+            raise ValueError(f"Необходимо ввести радиус поиска станций числами ")
+        if not dist.isdigit():
+            raise ValueError(f"ввели не число, введи число ")
+        if int(dist) > 50 or 1 > int(dist) :
+            raise ValueError(f" радиус поиска от 1 до 50 км ")
+
+        return dist
 
     @catch_exception("Ввод информации о типе транспорта")
     def __input_transport_type(self) -> Optional[tuple[str, bool]]:
@@ -94,6 +107,22 @@ class Application:
             transfers=transfers,
         )
 
+
+    def __get_stations(self) -> Optional[dict]:
+        city_from = self.__input_city(city_type=" по которому нужен список станций")
+        while not city_from:
+            city_from = self.__input_city("по которому нужен список станций")
+
+        dist = self.__input_dist()
+        while not dist:
+            dist = self.__input_dist()
+
+        return self.schedule_api._get_stations_info(
+            city_from = city_from,
+            dist = dist
+            )
+
+
     def __show_schedule(self, schedule_info: Optional[dict]) -> None:
         if not schedule_info:
             print("Не удалось получить расписание. Попробуйте снова.")
@@ -111,13 +140,30 @@ class Application:
             print()
             counter += 1
 
+
+    def __show_city_stations(self, stations_info: Optional[dict]) -> None:
+        if not stations_info:
+            print("Не удалось получить список станций в городе. Попробуйте снова.")
+            return
+        print(f"\n\t всего станций нашлось {stations_info.get("pagination").get("total")}")
+        counter = 1
+        for sch in stations_info.get("stations", []):
+
+            print(
+                f"\n{counter}. {sch.get('title')} - {sch.get('station_type_name')} -{sch.get('transport_type') }"
+            )
+            print()
+            counter += 1
+
+
+
     def run(self) -> None:
         while True:
             Application.show_menu()
 
             try:
                 user_input = int(input())
-                if user_input not in [1, 3]:
+                if user_input not in [1, 2, 3]:
                     raise ValueError("Такого пункта в меню нет!")
             except Exception:
                 print("Необходимо выбрать существующий пункт меню!")
@@ -125,5 +171,7 @@ class Application:
 
             if user_input == 1:
                 self.__show_schedule(self.__get_schedule())
+            elif user_input ==2:
+                self.__show_city_stations(self.__get_stations())
             elif user_input == 3:
                 return
